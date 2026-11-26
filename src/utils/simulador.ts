@@ -1,4 +1,4 @@
-import { Atleta, TemporadaHistorico, FuncaoElenco, NoticiaImprensa, EstatisticasFase, TorneioSelecao, RelatorioHallDaFama, FocoTreino, ClássicoRivalidade } from '@/src/types/basquete';
+import { Atleta, TemporadaHistorico, FuncaoElenco, NoticiaImprensa, EstatisticasFase, TorneioSelecao, RelatorioHallDaFama, FocoTreino, ClássicoRivalidade, ObjetivoTemporada, TotaisCarreira, ResultadoDraft, ProspectoDraft, ResultadoCombine } from '@/src/types/basquete';
 import { BANCO_DE_CLUBES } from '@/src/data/clubes';
 import { BANCO_DE_EVENTOS, TemplateEvento } from '@/src/data/eventos';
 import { calcularJogosDaTemporada } from '@/src/data/ligas';
@@ -7,6 +7,115 @@ export function obterClubeInicial(): string {
   const iniciais = BANCO_DE_CLUBES.filter(c => c.reputacao <= 2 && c.pais === "Brasil");
   const sorteado = iniciais[Math.floor(Math.random() * iniciais.length)];
   return sorteado ? sorteado.nome : "Pato Basquete";
+}
+
+const NECESSIDADES_DRAFT: Record<string, string[]> = {
+  'Atlanta Hawks': ['PG', 'C'], 'Boston Celtics': ['C', 'PF'], 'Brooklyn Nets': ['C', 'PG'],
+  'Charlotte Hornets': ['C', 'SF'], 'Chicago Bulls': ['PG', 'PF'], 'Cleveland Cavaliers': ['SF', 'PF'],
+  'Dallas Mavericks': ['SG', 'C'], 'Denver Nuggets': ['SG', 'PF'], 'Detroit Pistons': ['PG', 'SF'],
+  'Golden State Warriors': ['C', 'SF'], 'Houston Rockets': ['PG', 'C'], 'Indiana Pacers': ['C', 'SF'],
+  'LA Clippers': ['PG', 'PF'], 'Los Angeles Lakers': ['PG', 'C'], 'Memphis Grizzlies': ['SF', 'SG'],
+  'Miami Heat': ['PG', 'C'], 'Milwaukee Bucks': ['SG', 'C'], 'Minnesota Timberwolves': ['PG', 'PF'],
+  'New Orleans Pelicans': ['PF', 'C'], 'New York Knicks': ['C', 'PG'], 'Oklahoma City Thunder': ['C', 'SG'],
+  'Orlando Magic': ['PG', 'SG'], 'Philadelphia 76ers': ['SG', 'C'], 'Phoenix Suns': ['C', 'PG'],
+  'Portland Trail Blazers': ['SF', 'C'], 'Sacramento Kings': ['C', 'SF'], 'San Antonio Spurs': ['SF', 'PG'],
+  'Toronto Raptors': ['C', 'SG'], 'Utah Jazz': ['PG', 'SF'], 'Washington Wizards': ['SF', 'PF']
+};
+
+const NOMES_PROSPECTOS = ['Jordan Williams', 'Marcus Johnson', 'Cameron Brooks', 'Isaiah Carter', 'Darius Mitchell', 'Malik Thompson', 'Jalen Robinson', 'Andre Jackson', 'Tyler Davis', 'Jamal Foster', 'Noah Bennett', 'Elijah Turner'];
+const UNIVERSIDADES_PROSPECTOS = ['Duke', 'Kentucky', 'Kansas', 'UConn', 'Gonzaga', 'Arizona', 'Baylor', 'Michigan State', 'Liga Internacional', 'NBB'];
+const POSICOES_DRAFT = ['PG', 'SG', 'SF', 'PF', 'C'];
+
+function limitarAtributo(valor: number): number {
+  return Math.min(99, Math.max(35, Math.round(valor)));
+}
+
+function obterCodigoPosicao(posicao: string): string {
+  return POSICOES_DRAFT.find(codigo => posicao.includes(codigo)) || 'SF';
+}
+
+export function gerarResultadoDraft(atleta: Atleta, ovr: number, clubeAtual: string, historico: TemporadaHistorico[]): ResultadoDraft {
+  const codigoPosicao = obterCodigoPosicao(atleta.posicao);
+  const potencial = atleta.potencialSecreto || 'JogadorSolido';
+  const arquetipo = atleta.arquetipo || '';
+  const variacao = () => Math.random() * 14 - 7;
+  const combine: ResultadoCombine = {
+    atletismo: limitarAtributo(ovr + variacao() + (codigoPosicao === 'C' || codigoPosicao === 'PF' ? 3 : 0)),
+    arremesso: limitarAtributo(ovr + variacao() + (arquetipo.includes('Slasher') || arquetipo.includes('3&D') ? 5 : 0)),
+    criacao: limitarAtributo(ovr + variacao() + (codigoPosicao === 'PG' ? 6 : 0) + (arquetipo.includes('Maestro') ? 5 : 0)),
+    defesa: limitarAtributo(ovr + variacao() + (arquetipo.includes('3&D') || arquetipo.includes('Protector') ? 6 : 0)),
+    notaGeral: 0
+  };
+  combine.notaGeral = Number(((combine.atletismo + combine.arremesso + combine.criacao + combine.defesa) / 4).toFixed(1));
+
+  const temporadaRecente = historico[0];
+  const bonusTemporada = temporadaRecente
+    ? Math.min(7, temporadaRecente.premiacoesIndividuais.length * 1.2 + temporadaRecente.ppg * 0.08)
+    : 0;
+  const bonusPotencial = potencial === 'GeracaoUnica' ? 5 : potencial === 'RiscoFlop' ? -4 : 0;
+  const equipesNba = BANCO_DE_CLUBES.filter(clube => clube.liga === 'NBA');
+  const demandaPosicao = equipesNba.filter(clube => NECESSIDADES_DRAFT[clube.nome]?.includes(codigoPosicao)).length;
+  const bonusDemanda = demandaPosicao / Math.max(1, equipesNba.length) * 4;
+  const pontuacaoAtleta = ovr * 0.55 + combine.notaGeral * 0.45 + bonusTemporada + bonusPotencial + bonusDemanda;
+
+  const classeConcorrente: Array<ProspectoDraft & { pontuacao: number }> = Array.from({ length: 74 }, (_, index) => {
+    const ovrProspecto = Math.floor(55 + Math.random() * 27);
+    const nome = NOMES_PROSPECTOS[index % NOMES_PROSPECTOS.length];
+    const universidade = UNIVERSIDADES_PROSPECTOS[Math.floor(Math.random() * UNIVERSIDADES_PROSPECTOS.length)];
+    return {
+      nome: `${nome} ${index >= NOMES_PROSPECTOS.length ? index + 1 : ''}`.trim(),
+      posicao: POSICOES_DRAFT[Math.floor(Math.random() * POSICOES_DRAFT.length)],
+      universidade,
+      ovr: ovrProspecto,
+      projecao: 0,
+      pontuacao: ovrProspecto + (Math.random() * 12 - 6)
+    };
+  });
+
+  const candidato = {
+    nome: atleta.nome,
+    posicao: codigoPosicao,
+    universidade: clubeAtual,
+    ovr,
+    projecao: 0,
+    pontuacao: pontuacaoAtleta,
+    isAtleta: true
+  };
+  const classificados = [
+    ...classeConcorrente.map(prospecto => ({ ...prospecto, isAtleta: false })),
+    candidato
+  ].sort((a, b) => b.pontuacao - a.pontuacao);
+
+  const colocacao = classificados.findIndex(prospecto => prospecto.isAtleta) + 1;
+  const selecionado = colocacao <= 60;
+  const pick = selecionado ? colocacao : 60;
+  const equipesComNecessidade = equipesNba.filter(clube => NECESSIDADES_DRAFT[clube.nome]?.includes(codigoPosicao));
+  const equipesElegiveis = equipesComNecessidade.length > 0 ? equipesComNecessidade : equipesNba;
+  const equipe = equipesElegiveis[(Math.max(1, pick) - 1) % equipesElegiveis.length];
+  const classe = classificados.slice(0, 5).map((prospecto, index) => ({
+    nome: prospecto.nome,
+    posicao: prospecto.posicao,
+    universidade: prospecto.universidade,
+    ovr: prospecto.ovr,
+    projecao: index + 1
+  }));
+  const rodada = pick <= 30 ? 1 : 2;
+  const necessidadeEquipe = NECESSIDADES_DRAFT[equipe?.nome || '']?.includes(codigoPosicao) ? codigoPosicao : 'Melhor talento disponível';
+
+  return {
+    id: Date.now(),
+    selecionado,
+    pick,
+    colocacao,
+    rodada,
+    combine,
+    classe,
+    clube: selecionado ? equipe?.nome || 'Charlotte Hornets' : clubeAtual,
+    necessidadeEquipe: selecionado ? necessidadeEquipe : undefined,
+    observacao: selecionado
+      ? `Você ficou em ${colocacao}º entre os prospectos e foi escolhido na ${rodada}ª rodada. A equipe tinha necessidade na posição ${codigoPosicao}.`
+      : `Você terminou em ${colocacao}º na classe e ficou fora das 60 escolhas. Pode seguir no ${clubeAtual} e se inscrever novamente no próximo Draft.`
+  };
 }
 
 export function determinarFuncaoElenco(idade: number, ovr: number, confianca: number, reputacaoClube: number): FuncaoElenco {
@@ -26,7 +135,7 @@ export function calcularIndiceEficiencia(ppg: number, rpg: number, apg: number, 
   return Number(per.toFixed(1));
 }
 
-export function calcularHallDaFama(historico: TemporadaHistorico[], totais: any): RelatorioHallDaFama {
+export function calcularHallDaFama(historico: TemporadaHistorico[], totais: TotaisCarreira): RelatorioHallDaFama {
   let pts = 0;
   
   pts += totais.titulos * 150;
@@ -84,9 +193,19 @@ export function simularTorneioSelecao(idade: number, ovr: number): TorneioSeleca
   return { nomeTorneio, posicaoFinal, ppgSelecao };
 }
 
-function simularClassicoRivalidade(ovr: number, clutch: number): ClássicoRivalidade {
-  const rivaisLocais = ['Sesi Franca', 'Flamengo', 'Real Madrid', 'Boston Celtics', 'Maccabi Tel Aviv'];
-  const rivalSorteado = rivaisLocais[Math.floor(Math.random() * rivaisLocais.length)];
+function simularClassicoRivalidade(clubeAtual: string, ligaAtual: string, ovr: number, clutch: number): ClássicoRivalidade | undefined {
+  const rivalidades: Record<string, Record<string, string>> = {
+    NBB: { 'Sesi Franca': 'Flamengo', Flamengo: 'Sesi Franca' },
+    NBA: { 'Boston Celtics': 'Los Angeles Lakers', 'Los Angeles Lakers': 'Boston Celtics', 'Golden State Warriors': 'Los Angeles Lakers' },
+    'Liga ACB': { 'Real Madrid': 'FC Barcelona', 'FC Barcelona': 'Real Madrid' },
+    'Greek Basket League': { Olympiacos: 'Panathinaikos', Panathinaikos: 'Olympiacos' },
+    'Basketbol Süper Ligi': { Fenerbahçe: 'Anadolu Efes', 'Anadolu Efes': 'Fenerbahçe' },
+    KLS: { 'Partizan Belgrade': 'Crvena Zvezda', 'Crvena Zvezda': 'Partizan Belgrade' },
+    LKL: { 'Žalgiris Kaunas': 'Rytas Vilnius', 'Rytas Vilnius': 'Žalgiris Kaunas' }
+  };
+
+  const rivalSorteado = rivalidades[ligaAtual]?.[clubeAtual];
+  if (!rivalSorteado) return undefined;
   const venceu = Math.random() < (ovr >= 78 ? 0.60 : 0.40);
 
   let destaqueAtleta = 'Atuação discreta no clássico.';
@@ -152,7 +271,7 @@ export function gerarOfertasTransferencia(ovrAtual: number, clubeAtualNome: stri
   else if (ovrAtual >= 71) repMax = 3; // NBB Top / CBA
   else repMax = 2;                     // NBB Base / Ligas Locais
 
-  const disponiveis = BANCO_DE_CLUBES.filter(c => c.reputacao <= repMax && c.nome !== clubeAtualNome);
+  const disponiveis = BANCO_DE_CLUBES.filter(c => c.liga !== 'NCAA' && c.reputacao <= repMax && c.nome !== clubeAtualNome);
   const embaralhados = [...disponiveis].sort(() => 0.5 - Math.random());
   const oferta1 = embaralhados[0]?.nome || "Pinheiros";
   const oferta2 = embaralhados[1]?.nome || "Botafogo";
@@ -175,7 +294,8 @@ export function simularTemporadaAtual(
   quimicaAtual: number,
   confiancaAtual: number,
   focoTreino: FocoTreino = 'equilibrado',
-  ovrTemporadaAnterior?: number
+  ovrTemporadaAnterior?: number,
+  objetivoTemporada: ObjetivoTemporada = 'desenvolvimento'
 ): {
   novaTemporada: TemporadaHistorico;
   novoOvr: number;
@@ -184,6 +304,15 @@ export function simularTemporadaAtual(
   eventoSorteado?: TemplateEvento;
   aposentado?: boolean;
 } {
+  const modificadorPosicao = atleta.posicao.includes('PG')
+    ? { apg: 1.18, ppg: 0.96, rpg: 0.82, spg: 1.08 }
+    : atleta.posicao.includes('C')
+      ? { apg: 0.82, ppg: 0.98, rpg: 1.35, spg: 0.78 }
+      : atleta.posicao.includes('PF')
+        ? { apg: 0.88, ppg: 1.02, rpg: 1.22, spg: 0.88 }
+        : atleta.posicao.includes('SG')
+          ? { apg: 0.96, ppg: 1.12, rpg: 0.88, spg: 1.05 }
+          : { apg: 1.02, ppg: 1.05, rpg: 1.05, spg: 1.08 };
   
   // 1. Aposentadoria Automática
   const chanceAposentar = idadeAtual >= 37 ? 0.8 : (idadeAtual >= 32 && ovrAtual < 64 ? 0.6 : (ovrAtual < 52 ? 0.95 : 0));
@@ -217,13 +346,13 @@ export function simularTemporadaAtual(
     return { novaTemporada: temporadaVazia, novoOvr: ovrAtual, novaQuimica: quimicaAtual, novaConfianca: confiancaAtual, aposentado: true };
   }
 
-  let potencial = atleta.potencialSecreto || 'JogadorSolido';
+  const potencial = atleta.potencialSecreto || 'JogadorSolido';
 
   const clubeObjeto = BANCO_DE_CLUBES.find(c => c.nome === clubeAtual);
   const reputacaoClube = clubeObjeto ? clubeObjeto.reputacao : 2;
   const nomeLiga = clubeObjeto ? clubeObjeto.liga : "NBB";
 
-  const fatorDificuldadeLiga = 0.70 + (reputacaoClube * 0.15);
+  const fatorDificuldadeLiga = nomeLiga === 'NCAA' ? 0.85 : 0.70 + (reputacaoClube * 0.15);
 
   const funcao = determinarFuncaoElenco(idadeAtual, ovrAtual, confiancaAtual, reputacaoClube);
 
@@ -234,18 +363,25 @@ export function simularTemporadaAtual(
   else if (funcao === 'Reserva Aquece-Banco 🪑') mpgBase = Math.max(3, 7 + (confiancaAtual / 100) * 3);
   else mpgBase = Math.max(6, 13 + (confiancaAtual / 100) * 4);
 
+  if (nomeLiga === 'NBA' && atleta.escolhaDraft && idadeAtual <= 24) {
+    mpgBase += atleta.escolhaDraft <= 14 ? 3 : atleta.escolhaDraft <= 30 ? 2 : -1;
+  }
+
+  if (objetivoTemporada === 'estatisticas') mpgBase += 3;
+  if (objetivoTemporada === 'titulos') mpgBase += 1;
+
   const mpg = Number(Math.min(38, Math.max(3, mpgBase)).toFixed(1));
 
   // 🩸 SISTEMA DE CANSAÇO E FADIGA
   // Jogar muitos minutos acumulados sem treino físico aumenta a fadiga
   const fatorMinutosFadiga = mpg / 36;
-  let reducaoFadigaTreino = focoTreino === 'fisico' ? 25 : 5;
+  const reducaoFadigaTreino = focoTreino === 'fisico' ? 25 : 5;
   const nivelFadiga = Math.min(100, Math.max(0, Math.round((fatorMinutosFadiga * 45) + (idadeAtual > 31 ? 15 : 0) - reducaoFadigaTreino)));
 
   // Modificadores por Foco de Treino
-  let bônusClutchTreino = focoTreino === 'arremesso' ? 5 : 0;
-  let bônusQuimicaTreino = focoTreino === 'iq' ? 6 : 0;
-  let reduçãoLesaoTreino = focoTreino === 'fisico' ? 0.05 : 0;
+  const bônusClutchTreino = focoTreino === 'arremesso' ? 5 : 0;
+  const bônusQuimicaTreino = focoTreino === 'iq' ? 6 : 0;
+  const reduçãoLesaoTreino = focoTreino === 'fisico' ? 0.05 : 0;
 
   let varQuimica = 5 + bônusQuimicaTreino;
   if (funcao === 'Veterano / Mentor 👴') varQuimica += 4;
@@ -297,6 +433,11 @@ export function simularTemporadaAtual(
   if (focoTreino === 'iq') apgBase *= 1.15;
   if (focoTreino === 'fisico') rpgBase *= 1.12;
 
+  ppgBase *= modificadorPosicao.ppg;
+  rpgBase *= modificadorPosicao.rpg;
+  apgBase *= modificadorPosicao.apg;
+  spgBase *= modificadorPosicao.spg;
+
   const ppg = Number(Math.max(0.8, ppgBase + (Math.random() * 1.8 - 0.9)).toFixed(1));
   const rpg = Number(Math.max(0.2, rpgBase + (Math.random() * 1.0 - 0.5)).toFixed(1));
   const apg = Number(Math.max(0.2, apgBase + (Math.random() * 1.2 - 0.6)).toFixed(1));
@@ -336,7 +477,7 @@ export function simularTemporadaAtual(
   if (ganhouTitulo) premiacoesIndividuais.push('Campeão da Liga 💍');
 
   // 🤝 RIVALIDADES / CLÁSSICO DA TEMPORADA
-  const classicoRivalidade = simularClassicoRivalidade(ovrAtual, desempenhoClutch);
+  const classicoRivalidade = simularClassicoRivalidade(clubeAtual, nomeLiga, ovrAtual, desempenhoClutch);
 
   const pontosTotais = Math.round(ppg * jogosEfetivos);
   const rebotesTotais = Math.round(rpg * jogosEfetivos);
@@ -413,18 +554,31 @@ export function simularTemporadaAtual(
 
   // EVOLUÇÃO DE OVR
   let alteracaoOvr = 0;
-  const bonusGymRat = atleta.mentalidade === 'Fominha de Treino (Gym Rat)' ? 1 : 0;
+  const bonusMentalidade = atleta.mentalidade === 'Fominha de Treino (Gym Rat)' ? 1 : (atleta.mentalidade === 'Foco em Resultados' ? 0 : 0);
+  const evolucaoExtraPotencial = potencial === 'GeracaoUnica' ? 2 : (potencial === 'RiscoFlop' ? -1 : 0);
 
   if (idadeAtual <= 21) {
-    alteracaoOvr = potencial === 'GeracaoUnica' ? Math.floor(Math.random() * 2) + 2 + bonusGymRat : 1;
+    alteracaoOvr = potencial === 'GeracaoUnica'
+      ? Math.floor(Math.random() * 2) + 2 + bonusMentalidade
+      : potencial === 'RiscoFlop'
+        ? (Math.random() < 0.35 ? 1 : evolucaoExtraPotencial)
+        : 1 + bonusMentalidade;
   } else if (idadeAtual <= 28) {
-    alteracaoOvr = Math.random() < 0.60 ? 1 : 2;
+    alteracaoOvr = (potencial === 'GeracaoUnica' && Math.random() < 0.55 ? 1 : 0) + (Math.random() < 0.60 ? 1 : 0) + bonusMentalidade;
   } else if (idadeAtual <= 31) {
     alteracaoOvr = Math.random() < 0.30 ? 1 : 0;
   } else {
     // Declínio do veterano acelerado por alta fadiga
     alteracaoOvr = -Math.floor(Math.random() * 2) - (nivelFadiga >= 70 ? 2 : 1);
   }
+
+  if (objetivoTemporada === 'desenvolvimento' && idadeAtual <= 28) alteracaoOvr += 1;
+  if (objetivoTemporada === 'titulos' && confiancaAtual >= 70) alteracaoOvr += 1;
+  if (nomeLiga === 'NBA' && atleta.escolhaDraft && idadeAtual <= 23) {
+    if (atleta.escolhaDraft <= 14) alteracaoOvr += 1;
+    else if (atleta.escolhaDraft > 30) alteracaoOvr -= 1;
+  }
+  if (nomeLiga === 'NCAA' && idadeAtual <= 21 && Math.random() < 0.65) alteracaoOvr += 1;
 
   alteracaoOvr -= perdaOvrLesao;
   const novoOvr = Math.min(99, Math.max(45, ovrAtual + alteracaoOvr));

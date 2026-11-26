@@ -7,6 +7,10 @@ export interface Clube {
 }
 
 export const BANCO_DE_CLUBES: Clube[] = [
+  { nome: "Boston Celtics", pais: "EUA", liga: "NBA", divisao: 1, reputacao: 5 },
+  { nome: "Los Angeles Lakers", pais: "EUA", liga: "NBA", divisao: 1, reputacao: 5 },
+  { nome: "Golden State Warriors", pais: "EUA", liga: "NBA", divisao: 1, reputacao: 5 },
+  { nome: "Miami Heat", pais: "EUA", liga: "NBA", divisao: 1, reputacao: 5 },
   // ==========================================
   // 🇺🇸 NBA — ESTADOS UNIDOS
   // ==========================================
@@ -40,6 +44,8 @@ export const BANCO_DE_CLUBES: Clube[] = [
   // ==========================================
   // 🇧🇷 NBB — BRASIL
   // ==========================================
+  { nome: "Sesi Franca", pais: "Brasil", liga: "NBB", divisao: 1, reputacao: 5 },
+  { nome: "Flamengo", pais: "Brasil", liga: "NBB", divisao: 1, reputacao: 5 },
   { nome: "Botafogo", pais: "Brasil", liga: "NBB", divisao: 1, reputacao: 2 },
   { nome: "Brasília Basquete", pais: "Brasil", liga: "NBB", divisao: 1, reputacao: 3 },
   { nome: "Caxias do Sul Basquete", pais: "Brasil", liga: "NBB", divisao: 1, reputacao: 2 },
@@ -56,6 +62,8 @@ export const BANCO_DE_CLUBES: Clube[] = [
   // ==========================================
   // 🇪🇸 ESPANHA — LIGA ACB
   // ==========================================
+  { nome: "Real Madrid", pais: "Espanha", liga: "Liga ACB", divisao: 1, reputacao: 5 },
+  { nome: "FC Barcelona", pais: "Espanha", liga: "Liga ACB", divisao: 1, reputacao: 5 },
   { nome: "UCAM Murcia", pais: "Espanha", liga: "Liga ACB", divisao: 1, reputacao: 3 },
   { nome: "La Laguna Tenerife", pais: "Espanha", liga: "Liga ACB", divisao: 1, reputacao: 4 },
   { nome: "Bilbao Basket", pais: "Espanha", liga: "Liga ACB", divisao: 1, reputacao: 3 },
@@ -158,4 +166,12 @@ export const BANCO_DE_CLUBES: Clube[] = [
   { nome: "Meralco Bolts", pais: "Filipinas", liga: "PBA", divisao: 1, reputacao: 3 },
   { nome: "Magnolia Hotshots", pais: "Filipinas", liga: "PBA", divisao: 1, reputacao: 3 },
   { nome: "Rain or Shine Elasto Painters", pais: "Filipinas", liga: "PBA", divisao: 1, reputacao: 3 },
+
+  // ==========================================
+  // 🇺🇸 NCAA — UNIVERSIDADE
+  // ==========================================
+  { nome: "Duke Blue Devils", pais: "EUA", liga: "NCAA", divisao: 1, reputacao: 5 },
+  { nome: "Kentucky Wildcats", pais: "EUA", liga: "NCAA", divisao: 1, reputacao: 5 },
+  { nome: "Kansas Jayhawks", pais: "EUA", liga: "NCAA", divisao: 1, reputacao: 5 },
+  { nome: "UConn Huskies", pais: "EUA", liga: "NCAA", divisao: 1, reputacao: 5 },
 ];

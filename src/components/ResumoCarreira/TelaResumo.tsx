@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Atleta, TemporadaHistorico, EventoAleatorio, TotaisCarreira, FocoTreino } from '@/src/types/basquete';
+import React, { useEffect, useState } from 'react';
+import { Atleta, TemporadaHistorico, EventoAleatorio, TotaisCarreira, FocoTreino, ObjetivoTemporada, ContratoCarreira, ResultadoDraft, RotaCarreira } from '@/src/types/basquete';
 import { BANCO_DE_CLUBES } from '@/src/data/clubes';
 import { determinarFuncaoElenco, calcularHallDaFama } from '@/src/utils/simulador';
 
@@ -13,13 +13,22 @@ interface Props {
   valorMercado: number;
   historico: TemporadaHistorico[];
   totais: TotaisCarreira;
-  faseSub: 'carreira' | 'evento' | 'transferencia' | 'aposentado';
+  faseSub: 'carreira' | 'evento' | 'transferencia' | 'aposentado' | 'draft';
   eventoAtivo: EventoAleatorio | null;
   ofertasTransferencia: string[];
   onAvancarTemporada: () => void;
   onSelecionarClube: (clube: string) => void;
   onReset: () => void;
   onMudarFocoTreino?: (foco: FocoTreino) => void;
+  objetivoTemporada: ObjetivoTemporada;
+  contrato: ContratoCarreira | null;
+  onMudarObjetivo: (objetivo: ObjetivoTemporada) => void;
+  resultadoDraft: ResultadoDraft | null;
+  onConfirmarDraft: () => void;
+  onInscreverDraft: () => void;
+  rotaCarreira: RotaCarreira;
+  temporadasUniversidade: number;
+  onEscolherUniversidade: (programa: string) => void;
 }
 
 const CORES = {
@@ -32,13 +41,39 @@ const CORES = {
   destaque: '#ff8800',
 };
 
+const PROGRAMAS_UNIVERSITARIOS = ['Duke Blue Devils', 'Kentucky Wildcats', 'Kansas Jayhawks', 'UConn Huskies'];
+
 export default function TelaResumo({
   atleta, idadeAtual, clubeAtual, ovrAtual, quimica, confianca, valorMercado, historico, totais,
-  faseSub, eventoAtivo, ofertasTransferencia, onAvancarTemporada, onSelecionarClube, onReset, onMudarFocoTreino
+  faseSub, eventoAtivo, ofertasTransferencia, onAvancarTemporada, onSelecionarClube, onReset, onMudarFocoTreino,
+  objetivoTemporada, contrato, onMudarObjetivo, resultadoDraft, onConfirmarDraft, onInscreverDraft,
+  rotaCarreira, temporadasUniversidade, onEscolherUniversidade
 }: Props) {
   const [modoExibicao, setModoExibicao] = useState<'medias' | 'totais' | 'imprensa' | 'conquistas'>('medias');
   const [temporadaDetalhada, setTemporadaDetalhada] = useState<TemporadaHistorico | null>(null);
   const [focoTreinoSelecao, setFocoTreinoSelecao] = useState<FocoTreino>(atleta.focoTreinoAtual || 'equilibrado');
+  const [draftAnimacaoId, setDraftAnimacaoId] = useState<number | null>(null);
+  const [draftResultadoExibidoId, setDraftResultadoExibidoId] = useState<number | null>(null);
+  const [pickEmExibicao, setPickEmExibicao] = useState(60);
+
+  useEffect(() => {
+    if (draftAnimacaoId === null || !resultadoDraft || resultadoDraft.id !== draftAnimacaoId) return;
+
+    const intervalo = window.setInterval(() => {
+      setPickEmExibicao(Math.floor(Math.random() * 60) + 1);
+    }, 75);
+    const timeout = window.setTimeout(() => {
+      window.clearInterval(intervalo);
+      setPickEmExibicao(resultadoDraft.selecionado ? resultadoDraft.pick : 60);
+      setDraftResultadoExibidoId(resultadoDraft.id);
+      setDraftAnimacaoId(null);
+    }, 2600);
+
+    return () => {
+      window.clearInterval(intervalo);
+      window.clearTimeout(timeout);
+    };
+  }, [draftAnimacaoId, resultadoDraft]);
 
   const idadesCarreira = Array.from({ length: 24 }, (_, i) => 16 + i);
 
@@ -48,8 +83,11 @@ export default function TelaResumo({
   
   const clubeAtualObj = BANCO_DE_CLUBES.find(c => c.nome === clubeAtual);
   const ligaAtual = clubeAtualObj ? clubeAtualObj.liga : 'NBB';
-
-  const percepcaoMidiaAtual = ultimaTemporada?.noticiaImprensa?.percepcaoMercado || '📈 Promessa em Formação';
+  const idadeMinimaDraft = atleta.nacionalidade === 'Estados Unidos' || rotaCarreira === 'universidade' ? 19 : 18;
+  const idadeElegivelDraft = idadeAtual >= idadeMinimaDraft;
+  const ovrElegivelDraft = ovrAtual >= 65;
+  const temporadaUniversitariaElegivel = rotaCarreira !== 'universidade' || temporadasUniversidade >= 1;
+  const elegivelDraft = idadeElegivelDraft && ovrElegivelDraft && temporadaUniversitariaElegivel && ligaAtual !== 'NBA';
 
   const relatorioHof = faseSub === 'aposentado' ? calcularHallDaFama(historico, totais) : null;
 
@@ -63,7 +101,7 @@ export default function TelaResumo({
   };
 
   return (
-    <div style={{ maxWidth: '1200px', width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem', flex: 1, minHeight: 0, position: 'relative' }}>
+    <div className="summary-shell">
       
       {/* MODAL DE DETALHES DA ÉPOCA */}
       {temporadaDetalhada && (
@@ -176,6 +214,16 @@ export default function TelaResumo({
                   <span style={{ color: '#cbd5e1', fontSize: '0.8rem', fontWeight: '600' }}>
                     📍 {clubeAtual} <span style={{ color: CORES.destaque, fontSize: '0.75rem' }}>({ligaAtual})</span> • {idadeAtual}y
                   </span>
+                  {rotaCarreira === 'universidade' && (
+                    <span style={{ background: '#172554', color: '#93c5fd', padding: '0.15rem 0.4rem', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 800 }}>
+                      🎓 Universidade • {temporadasUniversidade} temporada(s)
+                    </span>
+                  )}
+                  {atleta.escolhaDraft && rotaCarreira === 'nba' && (
+                    <span style={{ background: '#2a2115', color: CORES.destaque, padding: '0.15rem 0.4rem', borderRadius: '4px', fontSize: '0.65rem', fontWeight: 800 }}>
+                      Draft #{atleta.escolhaDraft}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -229,6 +277,43 @@ export default function TelaResumo({
               </div>
             )}
 
+            {faseSub === 'carreira' && (
+              <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: '0.75rem' }}>
+                <div style={{ background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '10px', padding: '0.75rem' }}>
+                  <span style={{ fontSize: '0.65rem', fontWeight: '800', color: CORES.textoSecundario, textTransform: 'uppercase', display: 'block', marginBottom: '0.4rem' }}>
+                    🎯 Objetivo da Época
+                  </span>
+                  <div style={{ display: 'flex', gap: '0.3rem' }}>
+                    {([
+                      ['desenvolvimento', 'Evoluir'],
+                      ['estatisticas', 'Estatísticas'],
+                      ['titulos', 'Título']
+                    ] as [ObjetivoTemporada, string][]).map(([id, label]) => (
+                      <button
+                        key={id}
+                        onClick={() => onMudarObjetivo(id)}
+                        style={{ flex: 1, background: objetivoTemporada === id ? CORES.destaque : 'transparent', color: objetivoTemporada === id ? '#070908' : '#cbd5e1', border: `1px solid ${objetivoTemporada === id ? CORES.destaque : CORES.borda}`, borderRadius: '6px', padding: '0.35rem', fontSize: '0.62rem', fontWeight: 'bold', cursor: 'pointer' }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {contrato && (
+                  <div style={{ background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '10px', padding: '0.75rem' }}>
+                    <span style={{ fontSize: '0.65rem', fontWeight: '800', color: CORES.textoSecundario, textTransform: 'uppercase' }}>📄 Contrato</span>
+                    <div style={{ marginTop: '0.35rem', fontSize: '0.72rem', color: '#fff', fontWeight: '800' }}>
+                      {contrato.tipo === 'universitario'
+                        ? `Bolsa esportiva • ${contrato.temporadasRestantes > 0 ? 'temporada em andamento' : 'temporada concluída'}`
+                        : `${ligaAtual === 'NBA' ? '$' : '€'}${contrato.salarioMilhoes}M`}
+                      {contrato.tipo !== 'universitario' && <span style={{ color: CORES.textoSecundario }}> • {contrato.temporadasRestantes} temporada(s)</span>}
+                      {contrato.opcoesEquipe ? <span style={{ color: CORES.textoSecundario }}> • {contrato.opcoesEquipe} opção(ões) de equipe</span> : null}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* BARRA DE QUÍMICA E CONFIANÇA */}
             <div style={{ background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '10px', padding: '0.75rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
@@ -279,6 +364,81 @@ export default function TelaResumo({
               </button>
             )}
           </div>
+
+          {faseSub === 'draft' && resultadoDraft && (
+            <section aria-labelledby="draft-title" style={{ background: 'radial-gradient(circle at 50% 0%, #272014 0%, #101313 65%)', border: `2px solid ${CORES.destaque}`, borderRadius: '16px', padding: '1.25rem', flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '0.75rem' }}>
+              <span style={{ fontSize: '0.7rem', color: CORES.destaque, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.12em' }}>
+                🏀 Noite do Draft
+              </span>
+              <h3 id="draft-title" style={{ margin: 0, fontSize: '1.25rem' }}>{atleta.nome}</h3>
+              {resultadoDraft.combine && (
+                <div style={{ width: '100%', background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '9px', padding: '0.7rem' }}>
+                  <div style={{ fontSize: '0.62rem', color: CORES.textoSecundario, fontWeight: 900, textTransform: 'uppercase', marginBottom: '0.45rem' }}>NBA Combine • Nota {resultadoDraft.combine.notaGeral}</div>
+                  <div className="draft-combine-grid">
+                    {[
+                      ['Atletismo', resultadoDraft.combine.atletismo],
+                      ['Arremesso', resultadoDraft.combine.arremesso],
+                      ['Criação', resultadoDraft.combine.criacao],
+                      ['Defesa', resultadoDraft.combine.defesa]
+                    ].map(([label, score]) => (
+                      <div key={label} style={{ color: '#cbd5e1', fontSize: '0.65rem' }}>
+                        {label}<strong style={{ display: 'block', color: CORES.destaque, fontSize: '0.9rem' }}>{score}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className={`draft-pick-display${draftAnimacaoId === resultadoDraft.id ? ' is-rolling' : ''}`} aria-live="polite" aria-atomic="true">
+                {draftAnimacaoId === resultadoDraft.id
+                  ? pickEmExibicao
+                  : draftResultadoExibidoId === resultadoDraft.id
+                    ? (resultadoDraft.selecionado ? `#${resultadoDraft.pick}` : '—')
+                    : '??'}
+              </div>
+              {draftAnimacaoId === resultadoDraft.id ? (
+                <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.8rem' }}>As equipes estão fazendo suas escolhas...</p>
+              ) : draftResultadoExibidoId === resultadoDraft.id ? (
+                <>
+                  <h4 style={{ margin: 0, fontSize: '1rem', color: resultadoDraft.selecionado ? CORES.destaque : '#93c5fd' }}>
+                    {resultadoDraft.selecionado ? `Escolha nº ${resultadoDraft.pick} • Rodada ${resultadoDraft.rodada || (resultadoDraft.pick <= 30 ? 1 : 2)}` : 'Não selecionado nesta edição'}
+                  </h4>
+                  <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.8rem', lineHeight: 1.45 }}>{resultadoDraft.observacao}</p>
+                  {resultadoDraft.necessidadeEquipe && (
+                    <p style={{ margin: 0, color: CORES.textoSecundario, fontSize: '0.7rem' }}>
+                      Necessidade da equipe: <strong style={{ color: '#fff' }}>{resultadoDraft.necessidadeEquipe}</strong>
+                    </p>
+                  )}
+                  {resultadoDraft.colocacao && <span style={{ color: CORES.textoSecundario, fontSize: '0.68rem' }}>Posição na classe: {resultadoDraft.colocacao}º de 75 prospectos</span>}
+                  {resultadoDraft.classe && resultadoDraft.classe.length > 0 && (
+                    <div style={{ width: '100%', textAlign: 'left', background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '9px', padding: '0.7rem' }}>
+                      <div style={{ color: CORES.destaque, fontSize: '0.62rem', fontWeight: 900, textTransform: 'uppercase', marginBottom: '0.4rem' }}>Principais prospectos da classe</div>
+                      {resultadoDraft.classe.slice(0, 4).map(prospecto => (
+                        <div key={`${prospecto.projecao}-${prospecto.nome}`} style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', color: '#cbd5e1', fontSize: '0.65rem', padding: '0.2rem 0' }}>
+                          <span>#{prospecto.projecao} {prospecto.nome} ({prospecto.posicao})</span>
+                          <span>{prospecto.universidade}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div style={{ width: '100%', background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '8px', padding: '0.75rem', fontWeight: 900 }}>
+                    {resultadoDraft.selecionado ? `Novo clube: ${resultadoDraft.clube}` : `Você continuará no ${resultadoDraft.clube}`}
+                  </div>
+                  <button onClick={onConfirmarDraft} style={{ width: '100%', background: CORES.destaque, color: '#070908', fontWeight: 900, padding: '0.75rem', borderRadius: '8px', border: 'none', cursor: 'pointer' }}>
+                    Confirmar destino
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p style={{ margin: 0, color: '#cbd5e1', fontSize: '0.8rem', lineHeight: 1.45 }}>
+                    Depois de construir sua carreira, chegou a hora de descobrir se uma equipe da NBA vai apostar em você.
+                  </p>
+                  <button onClick={() => setDraftAnimacaoId(resultadoDraft.id)} style={{ width: '100%', background: CORES.destaque, color: '#070908', fontWeight: 900, padding: '0.75rem', borderRadius: '8px', border: 'none', cursor: 'pointer' }}>
+                    Revelar minha escolha
+                  </button>
+                </>
+              )}
+            </section>
+          )}
 
           {/* PAINEL HALL DA FAMA (FIM DE CARREIRA) */}
           {faseSub === 'aposentado' && relatorioHof && (
@@ -341,6 +501,44 @@ export default function TelaResumo({
                   );
                 })}
               </div>
+              {ligaAtual !== 'NBA' && (
+                <div style={{ marginTop: '0.85rem', background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '10px', padding: '0.85rem' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#fff', fontWeight: 900, marginBottom: '0.35rem' }}>🏀 Caminho alternativo: Draft da NBA</div>
+                  <p style={{ fontSize: '0.7rem', color: CORES.textoSecundario, lineHeight: 1.4, margin: '0 0 0.65rem' }}>
+                    {elegivelDraft
+                      ? 'Prazo de inscrição: até você confirmar um destino nesta janela. A classe e o Combine serão simulados ao se declarar.'
+                      : `Elegibilidade: ${idadeMinimaDraft} anos, OVR 65${rotaCarreira === 'universidade' ? ' e ao menos uma temporada universitária' : ''}. Atual: ${idadeAtual} anos, OVR ${ovrAtual}${rotaCarreira === 'universidade' ? `, ${temporadasUniversidade} temporada(s) universitária(s)` : ''}.`}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={!elegivelDraft}
+                    onClick={onInscreverDraft}
+                    style={{ width: '100%', background: elegivelDraft ? CORES.destaque : '#252a2a', color: elegivelDraft ? '#070908' : '#7b8882', border: 'none', borderRadius: '7px', padding: '0.7rem', fontWeight: 900, cursor: elegivelDraft ? 'pointer' : 'not-allowed' }}
+                  >
+                    {elegivelDraft ? 'Declarar-se para o Draft' : 'Draft ainda indisponível'}
+                  </button>
+                </div>
+              )}
+              {ligaAtual !== 'NBA' && ligaAtual !== 'NCAA' && idadeAtual >= 18 && (
+                <div style={{ marginTop: '0.7rem', background: CORES.bgInput, border: `1px solid ${CORES.borda}`, borderRadius: '10px', padding: '0.85rem' }}>
+                  <div style={{ fontSize: '0.75rem', color: '#93c5fd', fontWeight: 900, marginBottom: '0.35rem' }}>🎓 Rota universitária</div>
+                  <p style={{ fontSize: '0.7rem', color: CORES.textoSecundario, lineHeight: 1.4, margin: '0 0 0.65rem' }}>
+                    Aceite uma bolsa para jogar uma temporada NCAA. A exposição e o treino podem melhorar sua projeção antes de se declarar no próximo Draft.
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem' }}>
+                    {PROGRAMAS_UNIVERSITARIOS.map(programa => (
+                      <button
+                        key={programa}
+                        type="button"
+                        onClick={() => onEscolherUniversidade(programa)}
+                        style={{ background: '#172554', color: '#bfdbfe', border: '1px solid #1d4ed8', borderRadius: '7px', padding: '0.55rem 0.35rem', fontSize: '0.65rem', fontWeight: 800, cursor: 'pointer' }}
+                      >
+                        {programa}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

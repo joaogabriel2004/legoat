@@ -1,4 +1,3 @@
-import { FuncaoElenco } from '@/src/types/basquete';
 
 export interface ResultadoEvento {
   novoOvr: number;
@@ -252,6 +251,114 @@ export const BANCO_DE_EVENTOS: TemplateEvento[] = [
       novaQuimica: Math.min(100, quimica + 10),
       novaConfianca: confianca,
       mensagem: "Ficou no clube fazendo a pré-temporada completa com seus companheiros."
+    })
+  },
+  {
+    titulo: "Entrevista Controversa",
+    descricao: "Um programa esportivo pergunta se o elenco deveria ser reformulado. Sua resposta pode desagradar a diretoria.",
+    opcao1Texto: "Criticar a gestão (-2 OVR, -20 Confiança)",
+    opcao2Texto: "Defender o projeto do clube (+12% Química)",
+    efeitoOpcao1: (ovr, quimica, confianca) => ({
+      novoOvr: Math.max(50, ovr - 2),
+      novaQuimica: Math.max(0, quimica - 15),
+      novaConfianca: Math.max(0, confianca - 20),
+      mensagem: "As declarações geraram desgaste público e prejudicaram seu ambiente."
+    }),
+    efeitoOpcao2: (ovr, quimica, confianca) => ({
+      novoOvr: ovr,
+      novaQuimica: Math.min(100, quimica + 12),
+      novaConfianca: Math.min(100, confianca + 5),
+      mensagem: "A diretoria elogiou sua postura de liderança."
+    })
+  },
+  {
+    titulo: "Convite para Programa de Mentoria",
+    descricao: "Os veteranos oferecem uma vaga como jovem mentorado por um ídolo aposentado da liga.",
+    opcao1Texto: "Aceitar a mentoria (+1 OVR, +10 Confiança)",
+    opcao2Texto: "Usar o horário para treinar com a base (+8% Química)",
+    efeitoOpcao1: (ovr, quimica, confianca) => ({
+      novoOvr: Math.min(99, ovr + 1),
+      novaQuimica: quimica,
+      novaConfianca: Math.min(100, confianca + 10),
+      mensagem: "Os conselhos do veterano trouxeram maturidade às suas decisões."
+    }),
+    efeitoOpcao2: (ovr, quimica, confianca) => ({
+      novoOvr: ovr,
+      novaQuimica: Math.min(100, quimica + 8),
+      novaConfianca: Math.min(100, confianca + 3),
+      mensagem: "Sua presença inspirou os jogadores mais jovens do clube."
+    })
+  },
+  {
+    titulo: "Lesão no Treino com Contato",
+    descricao: "Uma disputa acirrada terminou com uma torção. O departamento médico recomenda cautela.",
+    opcao1Texto: "Treinar contra a dor (-3 OVR, risco de piora)",
+    opcao2Texto: "Interromper o treino e fazer reabilitação (+5% Química)",
+    efeitoOpcao1: (ovr, quimica, confianca) => ({
+      novoOvr: Math.max(50, ovr - 3),
+      novaQuimica: Math.max(0, quimica - 8),
+      novaConfianca: Math.max(0, confianca - 8),
+      mensagem: "A lesão piorou e sua disponibilidade caiu."
+    }),
+    efeitoOpcao2: (ovr, quimica, confianca) => ({
+      novoOvr: ovr,
+      novaQuimica: Math.min(100, quimica + 5),
+      novaConfianca: Math.min(100, confianca + 5),
+      mensagem: "Você voltou com segurança e ganhou confiança da comissão médica."
+    })
+  },
+  {
+    titulo: "Documento de Patrocínio",
+    descricao: "Uma marca oferece um contrato se você passar a usar equipamentos exclusivos nas entrevistas.",
+    opcao1Texto: "Assinar o patrocínio (+2 OVR de visibilidade)",
+    opcao2Texto: "Recusar por respeito ao contrato do clube (+8 Confiança)",
+    efeitoOpcao1: (ovr, quimica, confianca) => ({
+      novoOvr: Math.min(99, ovr + 2),
+      novaQuimica: quimica,
+      novaConfianca: confianca,
+      mensagem: "Sua exposição aumentou e o mercado passou a enxergar você como estrela."
+    }),
+    efeitoOpcao2: (ovr, quimica, confianca) => ({
+      novoOvr: ovr,
+      novaQuimica: Math.min(100, quimica + 3),
+      novaConfianca: Math.min(100, confianca + 8),
+      mensagem: "A diretoria valorizou sua disciplina e lealdade."
+    })
+  },
+  {
+    titulo: "Desafio contra a Academia de Jovens",
+    descricao: "Os jovens da base pediram um desafio real durante o treino aberto.",
+    opcao1Texto: "Jogar com intensidade (+2 OVR)",
+    opcao2Texto: "Coordenar os jovens e reduzir o ritmo (+12% Química)",
+    efeitoOpcao1: (ovr, quimica, confianca) => ({
+      novoOvr: Math.min(99, ovr + 2),
+      novaQuimica: quimica,
+      novaConfianca: Math.min(100, confianca + 5),
+      mensagem: "A intensidade de jogo elevou seu nível e impressionou o treinador."
+    }),
+    efeitoOpcao2: (ovr, quimica, confianca) => ({
+      novoOvr: ovr,
+      novaQuimica: Math.min(100, quimica + 12),
+      novaConfianca: confianca,
+      mensagem: "Os jovens ganharam experiência e o grupo reconheceu sua liderança."
+    })
+  },
+  {
+    titulo: "Clube Pede Flexibilidade",
+    descricao: "Por três jogos, o treinador quer que você cumpra um papel diferente para proteger um titular veterano.",
+    opcao1Texto: "Aceitar a mudança (+10 Confiança)",
+    opcao2Texto: "Insistir no seu estilo (-10 Confiança, -8% Química)",
+    efeitoOpcao1: (ovr, quimica, confianca) => ({
+      novoOvr: ovr,
+      novaQuimica: Math.min(100, quimica + 5),
+      novaConfianca: Math.min(100, confianca + 10),
+      mensagem: "Você mostrou versatilidade e aumentou sua confiança com a comissão."
+    }),
+    efeitoOpcao2: (ovr, quimica, confianca) => ({
+      novoOvr: Math.max(50, ovr - 1),
+      novaQuimica: Math.max(0, quimica - 8),
+      novaConfianca: Math.max(0, confianca - 10),
+      mensagem: "O treinador considerou o pedido de mudança uma recusa à estratégia coletiva."
     })
   }
 ];

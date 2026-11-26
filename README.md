@@ -1,4 +1,16 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+LegoaT é um simulador de carreira de basquete. Crie um atleta, escolha posição, arquétipo, potencial e mentalidade, depois avance pelas temporadas, lidere seu elenco e construa um legado.
+
+## Funcionalidades
+
+- Carreira com evolução de OVR, química, confiança e fadiga.
+- Posições e arquétipos com impacto nas estatísticas.
+- Potencial secreto e mentalidade para desenvolver estilos diferentes de carreira.
+- Focos de treino, objetivos sazonais e contratos.
+- Draft da NBA durante a offseason, com prazo antes da confirmação do próximo destino. Atletas internacionais profissionais podem se declarar a partir dos 18 anos; atletas dos EUA e universitários, a partir dos 19, todos com OVR 65 ou mais.
+- Combine, classe de prospectos, necessidades de elenco, rota universitária e contratos de novato que afetam minutos e desenvolvimento.
+- Eventos aleatórios, transferência de clubes, imprensa, premiações e Hall da Fama.
+- Salvamento automático da carreira no navegador.
+- Interface responsiva para desktop e dispositivos móveis.
 
 ## Getting Started
 

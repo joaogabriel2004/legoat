@@ -1,16 +1,19 @@
 "use client";
 
-import React, { useState } from 'react';
-import { Atleta, TemporadaHistorico, EventoAleatorio, TotaisCarreira, FocoTreino } from '@/src/types/basquete';
-import { simularTemporadaAtual, gerarOfertasTransferencia, calcularValorMercado, obterClubeInicial } from '@/src/utils/simulador';
+import React, { useEffect, useState } from 'react';
+import { Atleta, TemporadaHistorico, EventoAleatorio, TotaisCarreira, FocoTreino, ObjetivoTemporada, ContratoCarreira, ResultadoDraft, RotaCarreira } from '@/src/types/basquete';
+import { BANCO_DE_CLUBES } from '@/src/data/clubes';
+import { simularTemporadaAtual, gerarOfertasTransferencia, calcularValorMercado, obterClubeInicial, gerarResultadoDraft } from '@/src/utils/simulador';
 import FormularioIdentidade from '@/src/components/CriacaoAtleta/FormularioIdentidade';
 import SeletorNacionalidade from '@/src/components/CriacaoAtleta/SeletorNacionalidade';
 import SeletorPosicao from '@/src/components/CriacaoAtleta/SeletorPosicao';
 import TelaResumo from '@/src/components/ResumoCarreira/TelaResumo';
 
 export default function Home() {
+  const [saveReady, setSaveReady] = useState(false);
+  const [notificacao, setNotificacao] = useState<string | null>(null);
   const [fasePrincipal, setFasePrincipal] = useState<'criacao' | 'carreira'>('criacao');
-  const [faseSub, setFaseSub] = useState<'carreira' | 'evento' | 'transferencia' | 'aposentado'>('carreira');
+  const [faseSub, setFaseSub] = useState<'carreira' | 'evento' | 'transferencia' | 'aposentado' | 'draft'>('carreira');
 
   const [atleta, setAtleta] = useState<Atleta>({
     nome: '', numero: '8', nacionalidade: 'Brasil', maoDominante: 'Destro', posicao: 'Armador (PG)', arquetipo: 'Pass-First Maestro 🧠', mentalidade: 'Fominha de Treino (Gym Rat)', focoTreinoAtual: 'equilibrado'
@@ -29,6 +32,59 @@ export default function Home() {
 
   const [eventoAtivo, setEventoAtivo] = useState<EventoAleatorio | null>(null);
   const [ofertasTransferencia, setOfertasTransferencia] = useState<string[]>([]);
+  const [objetivoTemporada, setObjetivoTemporada] = useState<ObjetivoTemporada>('desenvolvimento');
+  const [contrato, setContrato] = useState<ContratoCarreira | null>(null);
+  const [resultadoDraft, setResultadoDraft] = useState<ResultadoDraft | null>(null);
+  const [rotaCarreira, setRotaCarreira] = useState<RotaCarreira>('profissional');
+  const [temporadasUniversidade, setTemporadasUniversidade] = useState(0);
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      try {
+        const salvo = localStorage.getItem('legoat-save');
+        if (salvo) {
+          const save = JSON.parse(salvo);
+          setFasePrincipal(save.fasePrincipal ?? 'criacao');
+          setFaseSub(save.faseSub ?? 'carreira');
+          setAtleta(save.atleta);
+          setIdadeAtual(save.idadeAtual ?? 16);
+          setClubeAtual(save.clubeAtual ?? '');
+          setOvrAtual(save.ovrAtual ?? 60);
+          setQuimica(save.quimica ?? 45);
+          setConfianca(save.confianca ?? 60);
+          setHistorico(save.historico ?? []);
+          setTotais(save.totais ?? { titulos: 0, mvps: 0, dpoy: 0, jogosTotais: 0, pontosTotais: 0, assistenciasTotais: 0 });
+          setObjetivoTemporada(save.objetivoTemporada ?? 'desenvolvimento');
+          setContrato(save.contrato ?? null);
+          setResultadoDraft(save.resultadoDraft
+            ? { ...save.resultadoDraft, id: save.resultadoDraft.id ?? Date.now() }
+            : null);
+          const ligaSalva = BANCO_DE_CLUBES.find(clube => clube.nome === save.clubeAtual)?.liga;
+          setRotaCarreira(save.rotaCarreira ?? (ligaSalva === 'NCAA' ? 'universidade' : ligaSalva === 'NBA' ? 'nba' : 'profissional'));
+          setTemporadasUniversidade(save.temporadasUniversidade ?? 0);
+        }
+      } catch {
+        localStorage.removeItem('legoat-save');
+      } finally {
+        setSaveReady(true);
+      }
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
+  useEffect(() => {
+    if (!saveReady) return;
+    localStorage.setItem('legoat-save', JSON.stringify({
+      fasePrincipal, faseSub, atleta, idadeAtual, clubeAtual, ovrAtual, quimica, confianca,
+      historico, totais, objetivoTemporada, contrato, resultadoDraft, rotaCarreira, temporadasUniversidade
+    }));
+  }, [saveReady, fasePrincipal, faseSub, atleta, idadeAtual, clubeAtual, ovrAtual, quimica, confianca, historico, totais, objetivoTemporada, contrato, resultadoDraft, rotaCarreira, temporadasUniversidade]);
+
+  useEffect(() => {
+    if (!notificacao) return;
+    const timeout = window.setTimeout(() => setNotificacao(null), 3200);
+    return () => window.clearTimeout(timeout);
+  }, [notificacao]);
 
   const handleAtualizarAtleta = (dados: Partial<Atleta>) => {
     setAtleta(prev => ({ ...prev, ...dados }));
@@ -43,12 +99,18 @@ export default function Home() {
     if (!atleta.nome.trim()) return;
 
     setIdadeAtual(16);
-    setClubeAtual(obterClubeInicial());
+    const clubeInicial = obterClubeInicial();
+    setClubeAtual(clubeInicial);
+    setRotaCarreira('profissional');
+    setTemporadasUniversidade(0);
+    setResultadoDraft(null);
     setOvrAtual(60);
     setQuimica(45);
     setConfianca(60);
     setHistorico([]);
     setTotais({ titulos: 0, mvps: 0, dpoy: 0, jogosTotais: 0, pontosTotais: 0, assistenciasTotais: 0 });
+    setObjetivoTemporada('desenvolvimento');
+    setContrato({ clube: clubeInicial, temporadasRestantes: 3, salarioMilhoes: 0.5, tipo: 'profissional' });
     setFasePrincipal('carreira');
     setFaseSub('carreira');
   };
@@ -57,12 +119,12 @@ export default function Home() {
     const ovrTemporadaAnterior = historico[0]?.ovr;
     
     const { novaTemporada, novoOvr, novaQuimica, novaConfianca, eventoSorteado, aposentado } = simularTemporadaAtual(
-      atleta, idadeAtual, clubeAtual, ovrAtual, quimica, confianca, atleta.focoTreinoAtual, ovrTemporadaAnterior
+      atleta, idadeAtual, clubeAtual, ovrAtual, quimica, confianca, atleta.focoTreinoAtual, ovrTemporadaAnterior, objetivoTemporada
     );
 
     if (aposentado) {
       setFaseSub('aposentado');
-      alert("🛑 A carreira chegou ao fim! O atleta pendurou as sapatilhas.");
+      setNotificacao("A carreira chegou ao fim! O atleta pendurou as sapatilhas.");
       return;
     }
 
@@ -95,62 +157,140 @@ export default function Home() {
           if (resultado.statusEspecial) {
             setHistorico(prev => [{ ...prev[0], status: resultado.statusEspecial }, ...prev.slice(1)]);
           }
-          alert(resultado.mensagem);
-          fecharEventoEAbrirTransferencias();
+          setNotificacao(resultado.mensagem);
+          fecharEventoEAbrirTransferencias(resultado.novoOvr);
         },
         acaoOpcao2: () => {
           const resultado = eventoSorteado.efeitoOpcao2(novoOvr, novaQuimica, novaConfianca);
           setOvrAtual(resultado.novoOvr);
           setQuimica(resultado.novaQuimica);
           setConfianca(resultado.novaConfianca);
-          alert(resultado.mensagem);
-          fecharEventoEAbrirTransferencias();
+          setNotificacao(resultado.mensagem);
+          fecharEventoEAbrirTransferencias(resultado.novoOvr);
         }
       });
       setFaseSub('evento');
     } else {
-      abrirJanelaTransferencias();
+      abrirJanelaTransferencias(novoOvr);
     }
   };
 
-  const fecharEventoEAbrirTransferencias = () => {
+  const fecharEventoEAbrirTransferencias = (novoOvrFinal: number) => {
     setEventoAtivo(null);
-    abrirJanelaTransferencias();
+    abrirJanelaTransferencias(novoOvrFinal);
   };
 
-  const abrirJanelaTransferencias = () => {
+  const abrirJanelaTransferencias = (novoOvrFinal: number = ovrAtual) => {
     setIdadeAtual(prev => prev + 1);
-    const ofertas = gerarOfertasTransferencia(ovrAtual, clubeAtual);
+    if (BANCO_DE_CLUBES.find(clube => clube.nome === clubeAtual)?.liga === 'NCAA') {
+      setTemporadasUniversidade(prev => prev + 1);
+    }
+    setContrato(prev => prev ? { ...prev, temporadasRestantes: Math.max(0, prev.temporadasRestantes - 1) } : prev);
+    const ofertas = gerarOfertasTransferencia(novoOvrFinal, clubeAtual);
     setOfertasTransferencia(ofertas);
     setFaseSub('transferencia');
   };
 
   const selecionarNovoClube = (novoClube: string) => {
+    const infoNovoClube = BANCO_DE_CLUBES.find(clube => clube.nome === novoClube);
     if (novoClube !== clubeAtual) {
       setQuimica(40);
       setConfianca(ovrAtual >= 80 ? 75 : 60);
     }
     setClubeAtual(novoClube);
+    const isUniversidade = infoNovoClube?.liga === 'NCAA';
+    const isNba = infoNovoClube?.liga === 'NBA';
+    const manterContratoNovato = contrato?.tipo === 'novato' && contrato.temporadasRestantes > 0 && isNba;
+    setRotaCarreira(isUniversidade ? 'universidade' : isNba ? 'nba' : 'profissional');
+    if (manterContratoNovato && contrato) {
+      setContrato({ ...contrato, clube: novoClube });
+    } else {
+      if (contrato?.tipo === 'novato') {
+        setAtleta(prev => ({ ...prev, escolhaDraft: undefined }));
+      }
+      setContrato(isUniversidade
+        ? { clube: novoClube, temporadasRestantes: 1, salarioMilhoes: 0, tipo: 'universitario' }
+        : { clube: novoClube, temporadasRestantes: 3, salarioMilhoes: Number((Math.max(0.5, ovrAtual - 58) / 10).toFixed(1)), tipo: 'profissional' });
+    }
+    setFaseSub('carreira');
+  };
+
+  const escolherUniversidade = (programa: string) => {
+    setClubeAtual(programa);
+    setRotaCarreira('universidade');
+    setContrato({ clube: programa, temporadasRestantes: 1, salarioMilhoes: 0, tipo: 'universitario' });
+    setConfianca(Math.max(55, confianca));
+    setNotificacao(`${programa}: bolsa esportiva confirmada. Boa temporada universitária!`);
     setFaseSub('carreira');
   };
 
   const resetForm = () => {
+    localStorage.removeItem('legoat-save');
     setFasePrincipal('criacao');
     setFaseSub('carreira');
     setAtleta({ nome: '', numero: '8', nacionalidade: 'Brasil', maoDominante: 'Destro', posicao: 'Armador (PG)', arquetipo: 'Pass-First Maestro 🧠', mentalidade: 'Fominha de Treino (Gym Rat)', focoTreinoAtual: 'equilibrado' });
+    setIdadeAtual(16);
+    setClubeAtual('');
+    setOvrAtual(60);
+    setQuimica(45);
+    setConfianca(60);
     setHistorico([]);
     setTotais({ titulos: 0, mvps: 0, dpoy: 0, jogosTotais: 0, pontosTotais: 0, assistenciasTotais: 0 });
+    setEventoAtivo(null);
+    setOfertasTransferencia([]);
+    setObjetivoTemporada('desenvolvimento');
+    setContrato(null);
+    setResultadoDraft(null);
+    setRotaCarreira('profissional');
+    setTemporadasUniversidade(0);
   };
 
   const valorMercado = calcularValorMercado(ovrAtual, idadeAtual);
+  const inscreverNoDraft = () => {
+    const ligaAtual = BANCO_DE_CLUBES.find(clube => clube.nome === clubeAtual)?.liga;
+    const idadeMinima = atleta.nacionalidade === 'Estados Unidos' || rotaCarreira === 'universidade' ? 19 : 18;
+    if (ligaAtual === 'NBA' || idadeAtual < idadeMinima || ovrAtual < 65 || (rotaCarreira === 'universidade' && temporadasUniversidade < 1)) {
+      setNotificacao('Você ainda não cumpre os requisitos para se declarar ao Draft nesta janela.');
+      return;
+    }
+    setResultadoDraft(gerarResultadoDraft(atleta, ovrAtual, clubeAtual, historico));
+    setFaseSub('draft');
+  };
+
+  const confirmarDraft = () => {
+    if (!resultadoDraft) return;
+    setClubeAtual(resultadoDraft.clube);
+    if (resultadoDraft.selecionado) {
+      const pick = resultadoDraft.pick;
+      const contratoNovato = resultadoDraft.rodada === 1
+        ? { clube: resultadoDraft.clube, temporadasRestantes: 4, salarioMilhoes: Number((5.2 - pick * 0.1).toFixed(2)), tipo: 'novato' as const, opcoesEquipe: 2 }
+        : { clube: resultadoDraft.clube, temporadasRestantes: 2, salarioMilhoes: 1.1, tipo: 'novato' as const };
+      setContrato(contratoNovato);
+      setAtleta(prev => ({ ...prev, escolhaDraft: pick }));
+      setRotaCarreira('nba');
+      setTemporadasUniversidade(0);
+    } else if (rotaCarreira === 'universidade') {
+      setContrato({ clube: resultadoDraft.clube, temporadasRestantes: 1, salarioMilhoes: 0, tipo: 'universitario' });
+    } else {
+      setContrato({ clube: resultadoDraft.clube, temporadasRestantes: 1, salarioMilhoes: Number((Math.max(0.5, ovrAtual - 58) / 10).toFixed(1)), tipo: 'profissional' });
+    }
+    setQuimica(resultadoDraft.selecionado ? 35 : 55);
+    setConfianca(resultadoDraft.selecionado ? (resultadoDraft.pick <= 14 ? 68 : 55) : confianca);
+    setFaseSub('carreira');
+  };
 
   return (
-    <main style={{ height: '100vh', background: '#0a0c0c', color: '#fff', fontFamily: 'Helvetica Neue, sans-serif', display: 'flex', flexDirection: 'column', padding: '1.5rem', overflow: 'hidden', boxSizing: 'border-box' }}>
+    <main className="app-shell">
+      {notificacao && (
+        <div role="status" style={{ position: 'fixed', top: '1rem', left: '50%', transform: 'translateX(-50%)', zIndex: 2000, background: '#ff8800', color: '#070908', borderRadius: '10px', padding: '0.85rem 1.1rem', fontWeight: 800, boxShadow: '0 12px 30px rgba(0,0,0,.35)', maxWidth: 'min(90vw, 520px)', textAlign: 'center' }}>
+          {notificacao}
+        </div>
+      )}
       {fasePrincipal === 'criacao' ? (
         <form onSubmit={iniciarCarreira} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', flex: 1, maxWidth: '1200px', margin: '0 auto', width: '100%', minHeight: 0 }}>
           
           {/* GRID TRIPLO DE CRIAÇÃO */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.3fr', gap: '1.25rem', flex: 1, minHeight: 0 }}>
+          <div className="creation-grid">
             <FormularioIdentidade atleta={atleta} onChange={handleAtualizarAtleta} />
             <SeletorNacionalidade atleta={atleta} onChange={handleAtualizarAtleta} />
             <SeletorPosicao atleta={atleta} onChange={handleAtualizarAtleta} />
@@ -196,6 +336,15 @@ export default function Home() {
           onSelecionarClube={selecionarNovoClube}
           onReset={resetForm}
           onMudarFocoTreino={handleMudarFocoTreino}
+          objetivoTemporada={objetivoTemporada}
+          contrato={contrato}
+          onMudarObjetivo={setObjetivoTemporada}
+          resultadoDraft={resultadoDraft}
+          onConfirmarDraft={confirmarDraft}
+          onInscreverDraft={inscreverNoDraft}
+          rotaCarreira={rotaCarreira}
+          temporadasUniversidade={temporadasUniversidade}
+          onEscolherUniversidade={escolherUniversidade}
         />
       )}
     </main>

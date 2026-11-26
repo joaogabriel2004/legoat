@@ -1,0 +1,137 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid #ff8800;
+  outline-offset: 2px;
+}
+
+.app-shell {
+  height: 100vh;
+  min-height: 620px;
+  background: #0a0c0c;
+  color: #fff;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.creation-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 1.25rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.summary-shell {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.summary-shell > div[style*="grid-template-columns"] {
+  min-height: 0;
+}
+
+.draft-pick-display {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border: 3px solid #ff8800;
+  border-radius: 50%;
+  background: radial-gradient(circle, #35240f 0%, #111 72%);
+  color: #ff8800;
+  font-size: 2rem;
+  font-weight: 900;
+  box-shadow: 0 0 28px rgba(255, 136, 0, 0.24);
+}
+
+.draft-combine-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.draft-pick-display.is-rolling {
+  animation: draft-pick-pulse 0.34s ease-in-out infinite alternate;
+}
+
+@keyframes draft-pick-pulse {
+  from {
+    transform: scale(0.94) rotate(-4deg);
+    box-shadow: 0 0 18px rgba(255, 136, 0, 0.18);
+  }
+  to {
+    transform: scale(1.06) rotate(4deg);
+    box-shadow: 0 0 36px rgba(255, 136, 0, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .draft-pick-display.is-rolling {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow: auto;
+    padding: 0.75rem;
+  }
+
+  .creation-grid {
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+
+  .creation-grid > div {
+    height: auto !important;
+    max-height: none !important;
+  }
+
+  .summary-shell {
+    height: auto;
+  }
+
+  .summary-shell > div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .app-shell {
+    padding: 0.5rem;
+  }
+
+  .creation-grid {
+    gap: 0.75rem;
+  }
+}

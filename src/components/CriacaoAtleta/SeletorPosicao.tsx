@@ -116,6 +116,33 @@ export default function SeletorPosicao({ atleta, onChange }: Props) {
         </div>
       </div>
 
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+        <div>
+          <label style={{ fontSize: '0.72rem', color: '#8fa89b', fontWeight: '800', textTransform: 'uppercase' }}>Potencial</label>
+          <select
+            value={atleta.potencialSecreto || 'JogadorSolido'}
+            onChange={e => onChange({ potencialSecreto: e.target.value as NonNullable<Atleta['potencialSecreto']> })}
+            style={{ width: '100%', marginTop: '0.35rem', background: '#161919', border: '1px solid #222828', color: '#fff', padding: '0.55rem', borderRadius: '8px', fontSize: '0.75rem' }}
+          >
+            <option value="GeracaoUnica">Geração Única</option>
+            <option value="JogadorSolido">Jogador Sólido</option>
+            <option value="RiscoFlop">Risco de Decepção</option>
+          </select>
+        </div>
+        <div>
+          <label style={{ fontSize: '0.72rem', color: '#8fa89b', fontWeight: '800', textTransform: 'uppercase' }}>Mentalidade</label>
+          <select
+            value={atleta.mentalidade}
+            onChange={e => onChange({ mentalidade: e.target.value as Atleta['mentalidade'] })}
+            style={{ width: '100%', marginTop: '0.35rem', background: '#161919', border: '1px solid #222828', color: '#fff', padding: '0.55rem', borderRadius: '8px', fontSize: '0.75rem' }}
+          >
+            <option>Fominha de Treino (Gym Rat)</option>
+            <option>Equilibrado</option>
+            <option>Foco em Resultados</option>
+          </select>
+        </div>
+      </div>
+
     </div>
   );
 }

@@ -12,10 +12,52 @@ export interface Atleta {
   nacionalidade: string;
   maoDominante: string;
   posicao: string;
-  mentalidade: string;
+  mentalidade: 'Fominha de Treino (Gym Rat)' | 'Equilibrado' | 'Foco em Resultados';
   arquetipo?: ArquetipoAtleta;
   potencialSecreto?: 'GeracaoUnica' | 'JogadorSolido' | 'RiscoFlop';
   focoTreinoAtual?: FocoTreino;
+  escolhaDraft?: number;
+}
+
+export type RotaCarreira = 'profissional' | 'universidade' | 'nba';
+
+export interface ResultadoCombine {
+  atletismo: number;
+  arremesso: number;
+  criacao: number;
+  defesa: number;
+  notaGeral: number;
+}
+
+export interface ProspectoDraft {
+  nome: string;
+  posicao: string;
+  universidade: string;
+  ovr: number;
+  projecao: number;
+}
+
+export interface ResultadoDraft {
+  id: number;
+  selecionado: boolean;
+  pick: number;
+  clube: string;
+  observacao: string;
+  colocacao?: number;
+  combine?: ResultadoCombine;
+  classe?: ProspectoDraft[];
+  necessidadeEquipe?: string;
+  rodada?: 1 | 2;
+}
+
+export type ObjetivoTemporada = 'titulos' | 'estatisticas' | 'desenvolvimento';
+
+export interface ContratoCarreira {
+  clube: string;
+  temporadasRestantes: number;
+  salarioMilhoes: number;
+  tipo?: 'novato' | 'universitario' | 'profissional';
+  opcoesEquipe?: number;
 }
 
 export type FuncaoElenco = 

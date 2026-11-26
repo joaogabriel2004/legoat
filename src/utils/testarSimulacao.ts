@@ -24,7 +24,7 @@ export function rodarTestesDetalhado(numeroDeCarreiras: number = 3) {
     };
 
     let idade = 16;
-    let clube = obterClubeInicial();
+    const clube = obterClubeInicial();
     let ovr = 68;
     let quimica = 45;
     let confianca = 60;
@@ -32,9 +32,7 @@ export function rodarTestesDetalhado(numeroDeCarreiras: number = 3) {
     let pontosCarreiraAtleta = 0;
     let titulosAtleta = 0;
     let mvpsAtleta = 0;
-    let anosAtivos = 0;
-
-    const historicoTemporadasAtleta: any[] = [];
+    const historicoTemporadasAtleta: Array<Record<string, string | number>> = [];
 
     console.group(`🏀 CARREIRA DO ATLETA ${i + 1}: ${atleta.nome} (${atleta.posicao})`);
 
@@ -46,7 +44,6 @@ export function rodarTestesDetalhado(numeroDeCarreiras: number = 3) {
         break;
       }
 
-      anosAtivos++;
       totalAnosSimulados++;
       pontosCarreiraAtleta += resultado.novaTemporada.pontosTotais;
       

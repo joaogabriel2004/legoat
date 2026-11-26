@@ -12,6 +12,12 @@ export const REGRAS_LIGAS: Record<string, RegraLiga> = {
     jogosMaximosPlayoffs: 28,
     temPlayoffs: true
   },
+  "NCAA": {
+    nome: "NCAA",
+    jogosTemporadaRegular: 32,
+    jogosMaximosPlayoffs: 6,
+    temPlayoffs: true
+  },
   "NBB": {
     nome: "NBB",
     jogosTemporadaRegular: 36,
